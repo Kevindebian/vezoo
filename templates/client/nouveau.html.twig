@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau Client{% endblock %}
+
+{% block body %}
+
+<div class="container mt-5">
+
+    <h1>Nouveau client</h1>
+
+    {% for message in app.flashes('success') %}
+        <div class="alert alert-success">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    {{ form_start(form) }}
+
+        {{ form_row(form.Nom) }}
+        {{ form_row(form.categorie) }}
+        {{ form_row(form.adresse) }}
+        {{ form_row(form.codePostal) }}
+        {{ form_row(form.ville) }}
+
+        <button class="btn btn-primary">
+            Enregistrer
+        </button>
+
+    {{ form_end(form) }}
+
+</div>
+
+{% endblock %}

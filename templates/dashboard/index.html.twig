@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Hello DashboardController!{% endblock %}
+
+{% block body %}
+<h1>Bienvenue sur le tableau de bord</h1>
+<a href="{{ path('app_client') }}">Client</a>
+
+<a href="{{ path('app_facture_client') }}">Facture</a>
+
+<a href="{{ path('app_devis') }}">Devis</a>
+
+{% endblock %}

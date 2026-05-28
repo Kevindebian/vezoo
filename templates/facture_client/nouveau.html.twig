@@ -1,0 +1,171 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle Facture{% endblock %}
+
+{% block body %}
+<a href="{{ path('app_facture_client') }}">← Retour à la liste</a>
+<h1>Nouvelle Facture</h1>
+
+{{ form_start(form) }}
+
+    <h3>Informations</h3>
+    {{ form_row(form.client) }}
+    {{ form_row(form.dateEmission) }}
+    {{ form_row(form.dateEcheance) }}
+
+    <h3>Lignes de facturation</h3>
+
+    {% set detailsForm = form.children['detailFactures'] %}
+
+    <table id="detail-factures">
+        <thead>
+            <tr>
+                <th>Prestation</th>
+                <th>Quantité</th>
+                <th>Prix Unitaire HT (€)</th>
+                <th>TVA (%)</th>
+                <th>Prix totaux Ht (€)</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody
+            id="lignes-container"
+            data-prototype="{{ form_widget(detailsForm.vars.prototype)|e('html_attr') }}"
+            data-index="{{ detailsForm|length }}">
+
+            {% for detail in detailsForm %}
+            <tr class="ligne-detail">
+                <td>{{ form_widget(detail.nom) }}</td>
+                <td>{{ form_widget(detail.quantite) }}</td>
+                <td>{{ form_widget(detail.montantHt) }}</td>
+                <td>{{ form_widget(detail.tva) }}</td>
+                <td class="montant-ttc-ligne">0.00</td>
+                <td><button type="button" class="btn-supprimer-ligne">✕</button></td>
+            </tr>
+            
+            {% endfor %}
+
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3"><strong>Total TTC</strong></td>
+                <td><strong id="total-ttc">0.00 €</strong></td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <button type="button" id="btn-ajouter-ligne">+ Ajouter une ligne</button>
+
+    <br><br>
+    <button type="submit">Créer la facture</button>
+
+{{ form_end(form) }}
+
+
+
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    const container = document.getElementById('lignes-container');
+    const btnAjouter = document.getElementById('btn-ajouter-ligne');
+
+    // --- Ajouter une ligne ---
+    btnAjouter.addEventListener('click', () => {
+        const prototype = container.dataset.prototype;
+        const index = parseInt(container.dataset.index);
+        const newLigne = prototype.replace(/__name__/g, index);
+        container.dataset.index = index + 1;
+
+        // On parse le prototype pour extraire les inputs
+        const div = document.createElement('div');
+        div.innerHTML = newLigne;
+
+        // On récupère les inputs par leur nom (plus fiable que les classes)
+        const inputNom    = div.querySelector('input[id*="nom"]');
+        const inputQuantite = div.querySelector('input[id*="quantite"]');
+        const inputHt     = div.querySelector('input[id*="montantHt"]');
+        const inputTva    = div.querySelector('input[id*="tva"]');
+
+        const tr = document.createElement('tr');
+        tr.classList.add('ligne-detail');
+        tr.innerHTML = `
+            <td>${inputNom  ? inputNom.outerHTML  : ''}</td>
+            <td>${inputQuantite ? inputQuantite.outerHTML : ''}</td>
+            <td>${inputHt   ? inputHt.outerHTML   : ''}</td>
+            <td>${inputTva  ? inputTva.outerHTML  : ''}</td>
+            <td class="montant-ttc-ligne">0.00 MGA</td>
+            <td><button type="button" class="btn-supprimer-ligne">✕</button></td>
+        `;
+
+        container.appendChild(tr);
+        attacherEvenements(tr);
+        recalculerTotal();
+    });
+
+    // --- Attacher les événements sur une ligne ---
+    function attacherEvenements(tr) {
+
+        // Bouton supprimer
+        tr.querySelector('.btn-supprimer-ligne').addEventListener('click', () => {
+            tr.remove();
+            recalculerTotal();
+        });
+
+        // On cible les inputs par leur nom partiel → plus fiable que les classes CSS
+        const inputHt  = tr.querySelector('input[id*="montantHt"]');
+        const inputQuantite = tr.querySelector('input[id*="quantite"]');
+        const inputTva = tr.querySelector('input[id*="tva"]');
+
+        if (inputHt)  inputHt.addEventListener('input',  () => { calculerLigneTtc(tr); recalculerTotal(); });
+        if (inputQuantite) inputQuantite.addEventListener('input',  () => { calculerLigneTtc(tr); recalculerTotal(); });
+        if (inputTva) inputTva.addEventListener('input',  () => { calculerLigneTtc(tr); recalculerTotal(); });
+    }
+
+    // --- Calculer le TTC d'une ligne ---
+    function calculerLigneTtc(tr) {
+        const inputHt  = tr.querySelector('input[id*="montantHt"]');
+        const inputQuantite = tr.querySelector('input[id*="quantite"]');
+        const inputTva = tr.querySelector('input[id*="tva"]');
+
+        const ht  = parseFloat(inputHt?.value)  || 0;
+        const quantite = parseFloat(inputQuantite?.value) || 0;
+        const tva = parseFloat(inputTva?.value) || 0;
+        const ttc = ht * quantite * (1 + tva / 100);
+
+        tr.querySelector('.montant-ttc-ligne').textContent = ttc.toFixed(2);
+    }
+
+    // --- Recalculer le total TTC de toutes les lignes ---
+    function recalculerTotal() {
+        let total = 0;
+        document.querySelectorAll('.montant-ttc-ligne').forEach(cell => {
+            total += parseFloat(cell.textContent) || 0;
+        });
+        document.getElementById('total-ttc').textContent = total.toFixed(2) + ' MGA';
+    }
+
+    // Attacher les événements sur les lignes déjà existantes au chargement
+    document.querySelectorAll('.ligne-detail').forEach(tr => attacherEvenements(tr));
+
+    // --- Date d'échéance automatique (+30 jours) ---
+    const dateEmission = document.querySelector('input[id*="dateEmission"]');
+    const dateEcheance = document.querySelector('input[id*="dateEcheance"]');
+
+    dateEmission.addEventListener('change', () => {
+        if (dateEmission.value) {
+            const date = new Date(dateEmission.value);
+            date.setDate(date.getDate() + 30);
+
+            // Format YYYY-MM-DD requis par l'input type="date"
+            const annee = date.getFullYear();
+            const mois  = String(date.getMonth() + 1).padStart(2, '0');
+            const jour  = String(date.getDate()).padStart(2, '0');
+
+            dateEcheance.value = `${annee}-${mois}-${jour}`;
+        }
+    });
+
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Hello ClientController!{% endblock %}
+
+{% block body %}
+<a href="{{ path('app_dashboard') }}">← Retour au dasboard</a>
+
+<h1>Liste des clients</h1>
+<a href="{{ path('app_client_nouveau') }}">Créer un nouveau client</a>
+<ul>
+    {% for client in clients %}
+        <li>{{ client.Nom }} - {{ client.categorie }} - {{ client.adresse }}, {{ client.codePostal }} {{ client.ville }}</li>
+    {% else %}
+        <li>Aucun client trouvé.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Facture Client{% endblock %}
+
+{% block body %}
+
+<div class="container mt-4">
+    <a href="{{ path('app_dashboard') }}">← Retour au dasboard</a>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Liste des factures clients</h1>
+        <a href="{{ path('app_facture_client_nouveau') }}" class="">
+            Créer une nouvelle facture
+        </a>
+    </div>
+
+    <table class="table table-bordered table-hover table-striped">
+
+        <thead class="table-dark">
+            <tr>
+                <th>Numéro Facture</th>
+                <th>Date émission</th>
+                <th>Client</th>
+                <th>Montant HT</th>
+                <th>Montant TTC</th>
+                <th>Statut</th>
+                <th>Date échéance</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+        {% for facture in factures %}
+            <tr>
+                <td>
+                    {{ facture.numero }}
+                </td>
+                <td>
+                    {{ facture.dateEmission|date('d/m/Y') }}
+                </td>
+                <td>
+                    {{ facture.client.nom }}
+                </td>
+                <td>
+                    {{ facture.montantHt|number_format(2, ',', ' ') }} €
+                </td>
+                <td>
+                    {{ facture.montantTtc|number_format(2, ',', ' ') }} €
+                </td>
+                <td>
+                    {{ facture.statut }}
+                </td>
+                <td>
+                    {{ facture.dateEcheance|date('d/m/Y') }}
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="7" class="text-center">
+                    Aucune facture trouvée.
+                </td>
+            </tr>
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}
